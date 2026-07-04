@@ -1,0 +1,47 @@
+路由器管理工具 - 文件清单
+========================================
+
+【核心程序文件】
+✓ app.py                      - Flask主程序
+✓ config.py                   - 配置管理
+✓ router_connection.py        - 路由器连接基类
+✓ huawei_router.py            - 华为路由器实现
+✓ device_manager.py           - 设备管理模块
+✓ parental_control.py        - 家长控制模块
+✓ router_access_control.py   - 访问控制模块
+✓ scheduler.py                - 定时任务调度器
+✓ import_devices.py           - 设备导入工具（可选）
+✓ router_scraper.py           - 路由器页面抓取工具（可选）
+
+【配置文件】
+✓ requirements.txt            - Python依赖列表
+✓ .env.huawei.example         - 华为路由器配置模板
+✓ start.bat                   - Windows启动脚本
+
+【前端文件】
+✓ templates/index.html        - 主页面
+✓ templates/parental_control.html - 家长控制页面
+✓ static/css/style.css        - 主样式
+✓ static/css/parental_control.css - 家长控制样式
+✓ static/js/app.js            - 主页面脚本
+✓ static/js/parental_control.js - 家长控制脚本
+
+【文档文件】
+✓ README.md                   - 项目说明
+✓ Windows部署指南.md          - Windows部署详细指南
+✓ Windows使用说明.md          - Windows使用说明
+✓ 华为路由器配置说明.md       - 华为路由器配置
+✓ 快速启动.md                 - 快速启动指南
+✓ 路由器连接问题排查.md       - 问题排查
+✓ 打包说明.md                 - 文件打包说明
+
+【数据目录】（会在运行时自动创建）
+data/
+├── devices.json             - 设备信息
+├── rules.json               - 规则配置
+├── usage.json               - 使用记录
+└── control.json             - 控制状态
+
+========================================
+总计：约20个核心文件 + 文档
+

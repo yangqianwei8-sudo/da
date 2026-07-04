@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>路由器管理工具</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-wifi"></i> 路由器管理工具</h1>
+            <div style="display: flex; align-items: center; gap: 20px;">
+                <nav style="display: flex; gap: 10px;">
+                    <a href="/" class="nav-link" style="color: white; text-decoration: none; padding: 8px 16px; border-radius: 6px; background: rgba(255,255,255,0.2);">
+                        <i class="fas fa-home"></i> 路由器管理
+                    </a>
+                    <a href="/parental" class="nav-link" style="color: white; text-decoration: none; padding: 8px 16px; border-radius: 6px; background: rgba(255,255,255,0.2);">
+                        <i class="fas fa-shield-alt"></i> 家长控制
+                    </a>
+                </nav>
+                <div class="connection-status" id="connectionStatus">
+                    <span class="status-dot"></span>
+                    <span>检查连接中...</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="dashboard">
+            <!-- 路由器状态卡片 -->
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-network-wired"></i> 路由器状态</h2>
+                    <button class="btn-refresh" onclick="refreshStatus()">
+                        <i class="fas fa-sync-alt"></i> 刷新
+                    </button>
+                </div>
+                <div class="card-body" id="routerStatus">
+                    <div class="loading">加载中...</div>
+                </div>
+            </div>
+
+            <!-- 已连接设备 -->
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-devices"></i> 已连接设备</h2>
+                    <button class="btn-refresh" onclick="refreshDevices()">
+                        <i class="fas fa-sync-alt"></i> 刷新
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div id="devicesList">
+                        <div class="loading">加载中...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- WiFi设置 -->
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-wifi"></i> WiFi设置</h2>
+                </div>
+                <div class="card-body" id="wifiInfo">
+                    <div class="loading">加载中...</div>
+                </div>
+            </div>
+
+            <!-- 系统操作 -->
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-cog"></i> 系统操作</h2>
+                </div>
+                <div class="card-body">
+                    <div class="action-buttons">
+                        <button class="btn btn-primary" onclick="testConnection()">
+                            <i class="fas fa-plug"></i> 测试连接
+                        </button>
+                        <button class="btn btn-warning" onclick="restartRouter()">
+                            <i class="fas fa-power-off"></i> 重启路由器
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
+

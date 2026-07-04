@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>家长控制中心</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/parental_control.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-shield-alt"></i> 家长控制中心</h1>
+            <nav>
+                <a href="/" class="nav-link"><i class="fas fa-home"></i> 路由器管理</a>
+                <a href="/parental" class="nav-link active"><i class="fas fa-shield-alt"></i> 家长控制</a>
+            </nav>
+        </header>
+
+        <div class="dashboard">
+            <!-- 快速操作 -->
+            <div class="card quick-actions">
+                <div class="card-header">
+                    <h2><i class="fas fa-bolt"></i> 快速操作</h2>
+                </div>
+                <div class="card-body">
+                    <div class="action-buttons">
+                        <button class="btn btn-danger" onclick="blockAllChildren()">
+                            <i class="fas fa-ban"></i> 一键断网
+                        </button>
+                        <button class="btn btn-success" onclick="unblockAllChildren()">
+                            <i class="fas fa-check"></i> 恢复网络
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 设备列表 -->
+            <div class="card devices-card">
+                <div class="card-header">
+                    <h2><i class="fas fa-devices"></i> 设备管理</h2>
+                    <button class="btn-refresh" onclick="refreshDevices()">
+                        <i class="fas fa-sync-alt"></i> 刷新
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div id="devicesList">
+                        <div class="loading">加载中...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 规则管理 -->
+            <div class="card rules-card">
+                <div class="card-header">
+                    <h2><i class="fas fa-clock"></i> 时间规则</h2>
+                    <button class="btn btn-primary" onclick="showCreateRuleModal()">
+                        <i class="fas fa-plus"></i> 新建规则
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div id="rulesList">
+                        <div class="loading">加载中...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 使用统计 -->
+            <div class="card stats-card">
+                <div class="card-header">
+                    <h2><i class="fas fa-chart-bar"></i> 使用统计</h2>
+                </div>
+                <div class="card-body">
+                    <div id="usageStats">
+                        <div class="loading">加载中...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 创建规则模态框 -->
+    <div id="ruleModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>创建时间规则</h3>
+                <span class="close" onclick="closeRuleModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="ruleForm">
+                    <div class="form-group">
+                        <label>规则名称</label>
+                        <input type="text" name="name" placeholder="例如：工作日手机限制" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>目标设备</label>
+                        <select name="target_devices" multiple id="deviceSelect">
+                            <!-- 动态填充 -->
+                        </select>
+                        <small>按住Ctrl/Cmd可选择多个设备</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>设备类型</label>
+                        <select name="target_types" multiple>
+                            <option value="phone">手机</option>
+                            <option value="tablet">平板</option>
+                            <option value="computer">电脑</option>
+                            <option value="tv">电视</option>
+                        </select>
+                        <small>可选择多个类型</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>规则类型</label>
+                        <select name="rule_type" id="ruleType" onchange="updateRuleForm()">
+                            <option value="time_limit">每日时长限制</option>
+                            <option value="time_slot">时间段控制</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group" id="dailyLimitGroup">
+                        <label>每日限制时长（分钟）</label>
+                        <input type="number" name="daily_limit" min="1" placeholder="例如：120（2小时）">
+                    </div>
+                    
+                    <div class="form-group" id="timeSlotsGroup" style="display:none;">
+                        <label>允许时间段</label>
+                        <div id="timeSlots">
+                            <div class="time-slot">
+                                <input type="time" name="time_slot_start" value="18:00">
+                                <span>至</span>
+                                <input type="time" name="time_slot_end" value="20:00">
+                                <button type="button" class="btn-remove" onclick="removeTimeSlot(this)">删除</button>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-secondary" onclick="addTimeSlot()">
+                            <i class="fas fa-plus"></i> 添加时间段
+                        </button>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>适用日期</label>
+                        <div class="checkbox-group">
+                            <label><input type="checkbox" name="weekdays" value="1" checked> 周一</label>
+                            <label><input type="checkbox" name="weekdays" value="2" checked> 周二</label>
+                            <label><input type="checkbox" name="weekdays" value="3" checked> 周三</label>
+                            <label><input type="checkbox" name="weekdays" value="4" checked> 周四</label>
+                            <label><input type="checkbox" name="weekdays" value="5" checked> 周五</label>
+                            <label><input type="checkbox" name="weekdays" value="6"> 周六</label>
+                            <label><input type="checkbox" name="weekdays" value="7"> 周日</label>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>优先级</label>
+                        <input type="number" name="priority" value="0" min="0">
+                        <small>数字越大优先级越高</small>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">创建规则</button>
+                        <button type="button" class="btn btn-secondary" onclick="closeRuleModal()">取消</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script src="{{ url_for('static', filename='js/parental_control.js') }}"></script>
+</body>
+</html>
+

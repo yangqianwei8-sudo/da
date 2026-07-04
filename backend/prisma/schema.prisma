@@ -1,0 +1,255 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ArchivePrimaryCategory {
+  PROJECT
+  CUSTOMER
+  ADMIN
+  HR
+  FINANCE
+  AUDIO_VISUAL
+  PHYSICAL
+}
+
+model OrgUnit {
+  id        String    @id @default(cuid())
+  name      String
+  code      String    @unique
+  type      String    @default("HEADQUARTERS")
+  parentId  String?
+  parent    OrgUnit?  @relation("OrgUnitHierarchy", fields: [parentId], references: [id])
+  children  OrgUnit[] @relation("OrgUnitHierarchy")
+  projects  Project[]
+  users     User[]
+  archives  Archive[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Project {
+  id          String          @id @default(cuid())
+  code        String          @unique
+  name        String
+  description String?
+  orgUnitId   String?
+  orgUnit     OrgUnit?        @relation(fields: [orgUnitId], references: [id])
+  startDate   DateTime?
+  endDate     DateTime?
+  status      String          @default("PLANNING")
+  archives    Archive[]
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+}
+
+model ArchiveCategory {
+  id          String            @id @default(cuid())
+  name        String
+  code        String            @unique
+  description String?
+  parentId    String?
+  parent      ArchiveCategory?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children    ArchiveCategory[] @relation("CategoryHierarchy")
+  archives    Archive[]
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+}
+
+model ArchiveRoom {
+  id          String           @id @default(cuid())
+  code        String           @unique
+  name        String
+  location    String?
+  manager     String?
+  description String?
+  status      String           @default("ACTIVE")
+  cabinets    StorageCabinet[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+}
+
+model StorageCabinet {
+  id          String         @id @default(cuid())
+  roomId      String
+  room        ArchiveRoom    @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  code        String
+  name        String
+  description String?
+  status      String         @default("ACTIVE")
+  layers      StorageLayer[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@unique([roomId, code])
+}
+
+model StorageLayer {
+  id          String         @id @default(cuid())
+  cabinetId   String
+  cabinet     StorageCabinet @relation(fields: [cabinetId], references: [id], onDelete: Cascade)
+  levelNo     Int
+  name        String?
+  description String?
+  widthX      Float
+  spanY       Float
+  heightZ     Float
+  boxes       StorageBox[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@unique([cabinetId, levelNo])
+}
+
+model StorageBox {
+  id          String       @id @default(cuid())
+  layerId     String
+  layer       StorageLayer @relation(fields: [layerId], references: [id], onDelete: Cascade)
+  code        String
+  name        String?
+  widthX      Float
+  spanY       Float
+  heightZ     Float
+  capacity    Int?
+  description String?
+  status      String       @default("ACTIVE")
+  archives    Archive[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@unique([layerId, code])
+}
+
+model Archive {
+  id              String                 @id @default(cuid())
+  archiveNo       String                 @unique
+  title           String
+  primaryCategory ArchivePrimaryCategory @default(PROJECT)
+  companyCode     String?
+  projectCode     String?
+  categoryCode    String?
+  sequenceNumber  Int?
+  projectId       String?
+  project         Project?               @relation(fields: [projectId], references: [id])
+  categoryId      String
+  category        ArchiveCategory        @relation(fields: [categoryId], references: [id])
+  orgUnitId       String?
+  orgUnit         OrgUnit?               @relation(fields: [orgUnitId], references: [id])
+  securityLevel   String                 @default("INTERNAL")
+  retentionPeriod String                 @default("LONG_TERM")
+  keywords        String?
+  summary         String?
+  storageBoxId    String?
+  storageBox      StorageBox?            @relation(fields: [storageBoxId], references: [id], onDelete: SetNull)
+  storageLocation String?
+  fileType        String?
+  fileSize        Int?
+  pageCount       Int                    @default(1)
+  createdDate     DateTime
+  archiveDate     DateTime               @default(now())
+  createdBy       String?
+  updatedBy       String?
+  metadata        String?
+  versions        ArchiveVersion[]
+  borrowRecords   BorrowRecord[]
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  @@index([companyCode, projectCode, categoryCode])
+  @@index([storageBoxId])
+}
+
+model ArchiveVersion {
+  id              String   @id @default(cuid())
+  archiveId       String
+  archive         Archive  @relation(fields: [archiveId], references: [id])
+  versionLabel    String
+  fileKey         String   @unique
+  fileName        String
+  fileSize        Int
+  mimeType        String?
+  checksum        String?
+  storageProvider String   @default("local")
+  storagePath     String
+  createdBy       String?
+  createdAt       DateTime @default(now())
+}
+
+model BorrowRecord {
+  id             String       @id @default(cuid())
+  archiveId      String
+  archive        Archive      @relation(fields: [archiveId], references: [id])
+  borrowerId     String
+  borrowerName   String
+  purpose        String?
+  borrowMethod   String       @default("ON_SITE")
+  plannedReturn  DateTime?
+  actualReturn   DateTime?
+  status         String       @default("PENDING")
+  approvalFlow   String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+model Role {
+  id          String      @id @default(cuid())
+  name        String      @unique
+  description String?
+  permissions String?
+  users       UserRole[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model User {
+  id          String      @id @default(cuid())
+  username    String      @unique
+  passwordHash String
+  fullName    String
+  email       String?
+  phone       String?
+  status      String      @default("ACTIVE")
+  orgUnitId   String?
+  orgUnit     OrgUnit?    @relation(fields: [orgUnitId], references: [id])
+  roles       UserRole[]
+  auditLogs   AuditLog[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model UserRole {
+  userId    String
+  roleId    String
+  user      User @relation(fields: [userId], references: [id])
+  role      Role @relation(fields: [roleId], references: [id])
+  assignedAt DateTime @default(now())
+
+  @@id([userId, roleId])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  actorId     String?
+  actor       User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action      String
+  targetType  String
+  targetId    String?
+  metadata    String?
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+}
+
+model SystemSetting {
+  key       String   @id
+  value     String
+  label     String
+  group     String   @default("basic")
+  updatedAt DateTime @updatedAt
+  updatedBy String?
+}
+
